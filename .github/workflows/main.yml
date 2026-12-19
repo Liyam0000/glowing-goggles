@@ -1,0 +1,30 @@
+name: Build mod
+
+on:
+  push:                    # sans filtre "paths" : se lance à chaque push, y compris quand tu modifies ce fichier
+  pull_request:
+  workflow_dispatch:       # bouton "Run workflow" pour le lancer à la main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Compiler
+        run: |
+          SETTINGS=$(find . -name settings.gradle -not -path '*/node_modules/*' | head -n 1)
+          [ -z "$SETTINGS" ] && { echo "settings.gradle introuvable"; exit 1; }
+          cd "$(dirname "$SETTINGS")"
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arnisgps-jar
+          path: '**/build/libs/*.jar'
